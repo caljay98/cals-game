@@ -1,24 +1,49 @@
-TODO:
- - Make a basic wall and player type
- - Make player to wall collision code
- - Make force/movement code
+BUGS AND FIXES:
+ - player can move too much into walls when there are gentle slopes going into rect grounds
+ x when moving on slopes, player becomes briefly ungrounded
+   x fixed by applying a bit of gravity even while grounded to keep forcing the player into the ground
+   - this was not completely fixed
+ - standing on the points of triangles does not work correctly
+ - make sure the player the client is conctrolling is rendered in front
+ - improve jumping per TODOs in CalcInputsAndWorldForces()
+
+TODO FOR MVP:
+ - Implement multiple players all moving at the same time (implement client.c and server.c)
+   - no netcode yet, just split screen
+   - maybe two windows?
+ - complete UpdateWorld()
+ - Camera
+ - Energy type and physical type weapons
+ - player health
+   - physical and energy health, including regen
+   - death and spawning
+ - Weapons:
+   - explosive launcher (projectile weapon)
+   - hitscan weapons
+     - physical pistol
+	 - machine gun for flying
+     - burst sniper
+   - grappeling hook?
+     - lowest priority
+   - melee attack (very strong physical only)
+ - basic level
 
 TYPES:
  - Static Object Type (walls)
-   - Triangle collision
-   - Color
+   x Triangle collision
+   x Color
    - Solid, maybe a mask with different groups
    - Texture
- - Player type
-   - Rounded rectangle collision
-     - x, y, width, height, roundness ratio
-   - Needs collision with rectangles and entities
-     - Normal direction of collision (perp to the line of collision)
-   - Velocity
-   - Mass
+ x Player type
+   x Rounded rectangle collision
+     x x, y, width, height, roundness ratio
+   x Needs collision with rectangles and entities
+     x Normal direction of collision (perp to the line of collision)
+   x Velocity
+   x Mass
    - List of all players touching (for wall touch propogation)
      - Include collision direction so it does not need to re-compute
-   - Total x and y force for that update cycle
+   x Total x and y force for that update cycle
    - JumpOK bool
  - Projectile type
    - circle

@@ -92,7 +92,7 @@ static void init(Camera2D* pCamera)
     world.triGroundArray[0].verteces[0].y = 400;
     world.triGroundArray[0].verteces[1].x = 400;
     world.triGroundArray[0].verteces[1].y = 600;
-    world.triGroundArray[0].verteces[2].x = 500;
+    world.triGroundArray[0].verteces[2].x = 525;
     world.triGroundArray[0].verteces[2].y = 500;
     world.triGroundArray[0].color = GREEN;
 
@@ -100,15 +100,26 @@ static void init(Camera2D* pCamera)
     world.playerArray[0].position.y = 100;
     world.playerArray[0].color = RED;
     world.playerActive[0] = true;
+
+    world.playerArray[1].position.x = 550;
+    world.playerArray[1].position.y = 200;
+    world.playerArray[1].color = PURPLE;
+    world.playerActive[1] = true;
 }
 
 static void update(void)
 {
-    // DEBUG direct player input
+    // DEBUG direct player input (player 0)
     world.playerArray[0].inputs.leftInput = IsKeyDown(KEY_A);
     world.playerArray[0].inputs.rightInput = IsKeyDown(KEY_D);
     world.playerArray[0].inputs.jumpInput = IsKeyDown(KEY_W);
     world.playerArray[0].inputs.shootInput = IsKeyDown(KEY_S); // DEBUG down for now
+
+    // DEBUG direct player input (player 1)
+    world.playerArray[1].inputs.leftInput = IsKeyDown(KEY_J);
+    world.playerArray[1].inputs.rightInput = IsKeyDown(KEY_L);
+    world.playerArray[1].inputs.jumpInput = IsKeyDown(KEY_I);
+    world.playerArray[1].inputs.shootInput = IsKeyDown(KEY_K); // DEBUG down for now
 
     // DEBUG control the TriGround to see how they can and cannot be drawn
     static int selectedVert = 0;

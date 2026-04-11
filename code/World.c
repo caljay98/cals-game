@@ -43,6 +43,9 @@ void UpdateWorld(World* pWorld)
             pWorld->playerArray[c].velocity.x += pWorld->playerArray[c].forces.x;
             pWorld->playerArray[c].velocity.y += pWorld->playerArray[c].forces.y;
 
+            // if velocities are low enough, consider it zero speed
+            ClampPlayerVelocity(&pWorld->playerArray[c]);
+
             // update position
             pWorld->playerArray[c].position.x += pWorld->playerArray[c].velocity.x;
             pWorld->playerArray[c].position.y += pWorld->playerArray[c].velocity.y;

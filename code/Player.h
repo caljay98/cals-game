@@ -45,11 +45,11 @@ typedef struct Player
 } Player;
 
 // *****PUBLIC FUNCTION PROTOTYPES*****
-void UpdatePlayerInput(Player* player);
 CollisionInfo TouchingRectGround(Player* pPlayer, RectGround* pRectGround);
 CollisionInfo TouchingTriGround(Player* pPlayer, TriGround* pTriGround);
 CollisionInfo TouchingPlayer(Player* pPlayer1, Player* pPlayer2);
 void CalcInputsAndWorldForces(Player* pPlayer);
+void ClampPlayerVelocity(Player* pPlayer);
 void DrawPlayer(Player* player);
 
 #endif

@@ -11,27 +11,31 @@
 
 // *****DEFINES*****
 // shape defines
-#define NUM_RECT_VERTECIES       (4)
-#define MAX_POLYGON_VERTECIES    (4) // increase this if we need to support more complex polygons
-#define PLAYER_WIDTH             (40.0f)
-#define PLAYER_HEIGHT            (90.0f)
-#define PLAYER_ROUNDED_RADIUS    (20.0f) // must be <= 0.5*PLAYER_WIDTH
+#define NUM_RECT_VERTECIES              (4)
+#define MAX_POLYGON_VERTECIES           (4) // increase this if we need to support more complex polygons
+#define PLAYER_WIDTH                    (40.0f)
+#define PLAYER_HEIGHT                   (90.0f)
+#define PLAYER_ROUNDED_RADIUS           (20.0f) // must be <= 0.5*PLAYER_WIDTH
 
 // vector drawing defines
-#define COLLISION_INFO_COLOR     (ORANGE)
-#define COLLISION_INFO_LEN       (15.0f)
-#define COLLISION_INFO_THICKNESS (4.0f)
-#define COLLISION_INFO_RADIUS    (5.0f)
+#define COLLISION_INFO_COLOR            (ORANGE)
+#define COLLISION_INFO_LEN              (15.0f)
+#define COLLISION_INFO_THICKNESS        (4.0f)
+#define COLLISION_INFO_RADIUS           (5.0f)
 
 // movement defines
-#define PLAYER_ACCEL_GROUND      (1.0f) // ground acceleration per frame
-#define PLAYER_ACCEL_AIR         (1.0f) // air acceleration per frame
-#define PLAYER_FRICTION_GROUND   (0.99f) // fraction of velocity preserved each frame on ground
-#define PLAYER_FRICTION_AIR      (0.99f) // fraction of velocity preserved each frame in air
-#define PLAYER_JUMP_FORCE        (-50.0f) // initial jump impulse speed
-#define PLAYER_JUMP_HOLD_FORCE   (-25.0f) // extra force applied each jump-hold frame
-#define PLAYER_MAX_HOLD_FRAMES   (8) // number of frames jump can be held
-#define GRAVITY_Y                (2.2f) // downward acceleration (positive Y)
+#define PLAYER_ACCEL_GROUND             (1.0f) // ground acceleration per frame
+#define PLAYER_ACCEL_AIR                (1.0f) // air acceleration per frame
+#define PLAYER_FRICTION_GROUND          (0.1f)
+#define PLAYER_FRICTION_AIR             (0.2f)
+#define PLAYER_JUMP_FORCE               (-20.0f) // initial jump impulse speed
+#define PLAYER_JUMP_HOLD_FORCE          (-5.0f) // extra force applied each jump-hold frame
+#define PLAYER_MIN_VELOCITY             (0.1f) // if velocity goes below this value in both x and y, stop the player
+#define PLAYER_NO_FORCES_THRESH         (0.5f) // used for the noforces speed min
+#define PLAYER_MIN_VELOCITY_NOFORCES    (1.0f) // a higher value to stop movement for if there are no forces acting on the player
+#define PLAYER_MAX_HOLD_FRAMES          (5) // number of frames jump can be held
+#define GRAVITY_Y                       (1.5f) // downward acceleration (positive Y)
+#define GROUNDED_GRAVITY_Y              (0.2f) // gravity while grounded to keep the player grounded
 // TODO may want to add some max speed defines
 
 // *****TYPEDEFS*****
@@ -49,13 +53,6 @@ static Vector2 airFrictionForce(Player* p);
 void InitPlayer(Player* pPlayer)
 {
     // TODO some basic defaults
-}
-
-void UpdatePlayerInput(Player* pPlayer)
-{
-    // TODO updates the forces vector based on inputs
-
-    // TODO use the GroundTouchedArray to see if jumps and planted running are ok
 }
 
 CollisionInfo TouchingRectGround(Player* pPlayer, RectGround* pRectGround)
@@ -458,6 +455,9 @@ void CalcInputsAndWorldForces(Player* pPlayer)
             pPlayer->forces = Vector2Subtract(pPlayer->forces, moveForce);
         }
 
+        // give a small fraction of gravity as a force to keep the player grounded
+        pPlayer->forces.y += GROUNDED_GRAVITY_Y;
+
         // Friction
         Vector2 frictionForce = groundFrictionForce(pPlayer, tangent);
         pPlayer->forces = Vector2Add(pPlayer->forces, frictionForce);
@@ -519,6 +519,28 @@ void CalcInputsAndWorldForces(Player* pPlayer)
     gDebugFloat[2] = pPlayer->velocity.x;
     gDebugFloat[3] = pPlayer->velocity.y;
 
+}
+
+void ClampPlayerVelocity(Player* pPlayer)
+{
+    // any velocity below the minimum velocity will be treated as zero
+    if (fabsf(pPlayer->velocity.x) <= PLAYER_MIN_VELOCITY &&
+        fabsf(pPlayer->velocity.y) <= PLAYER_MIN_VELOCITY)
+    {
+        pPlayer->velocity.x = 0;
+        pPlayer->velocity.y = 0;
+    }
+
+    // if there are no significant forces acting on the player, set the speed to 0
+    // at a higher speed
+    if (fabsf(pPlayer->forces.x) <= PLAYER_NO_FORCES_THRESH &&
+        fabsf(pPlayer->forces.y) <= PLAYER_NO_FORCES_THRESH &&
+        fabsf(pPlayer->velocity.x) <= PLAYER_MIN_VELOCITY_NOFORCES &&
+        fabsf(pPlayer->velocity.y) <= PLAYER_MIN_VELOCITY_NOFORCES)
+    {
+        pPlayer->velocity.x = 0;
+        pPlayer->velocity.y = 0;
+    }
 }
 
 void DrawPlayer(Player* pPlayer)
