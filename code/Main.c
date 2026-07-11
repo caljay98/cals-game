@@ -10,7 +10,7 @@
 #include "DebugLib.h"
 
 // *****DEFINES*****
-#define TARGET_FPS 60
+#define TARGET_FPS 10 // DEBUG
 #define FRAME_WIDTH 1920
 #define FRAME_HEIGHT 1080
 
@@ -87,14 +87,22 @@ static void init(Camera2D* pCamera)
     world.rectGroundArray[2].height = 50;
     world.rectGroundArray[2].color = BLUE;
 
-    world.numTriGrounds = 1;
-    world.triGroundArray[0].verteces[0].x = 400;
+    world.numTriGrounds = 2;
+    world.triGroundArray[0].verteces[0].x = 1000;
     world.triGroundArray[0].verteces[0].y = 400;
-    world.triGroundArray[0].verteces[1].x = 400;
+    world.triGroundArray[0].verteces[1].x = 1000;
     world.triGroundArray[0].verteces[1].y = 600;
-    world.triGroundArray[0].verteces[2].x = 525;
+    world.triGroundArray[0].verteces[2].x = 1125;
     world.triGroundArray[0].verteces[2].y = 500;
     world.triGroundArray[0].color = GREEN;
+
+    world.triGroundArray[1].verteces[0].x = 350;
+    world.triGroundArray[1].verteces[0].y = 400;
+    world.triGroundArray[1].verteces[1].x = 2000;
+    world.triGroundArray[1].verteces[1].y = 600;
+    world.triGroundArray[1].verteces[2].x = 525;
+    world.triGroundArray[1].verteces[2].y = 500;
+    world.triGroundArray[1].color = GREEN;
 
     world.playerArray[0].position.x = 450;
     world.playerArray[0].position.y = 100;
@@ -109,17 +117,17 @@ static void init(Camera2D* pCamera)
 
 static void update(void)
 {
-    // DEBUG direct player input (player 0)
-    world.playerArray[0].inputs.leftInput = IsKeyDown(KEY_A);
-    world.playerArray[0].inputs.rightInput = IsKeyDown(KEY_D);
-    world.playerArray[0].inputs.jumpInput = IsKeyDown(KEY_W);
-    world.playerArray[0].inputs.shootInput = IsKeyDown(KEY_S); // DEBUG down for now
-
     // DEBUG direct player input (player 1)
-    world.playerArray[1].inputs.leftInput = IsKeyDown(KEY_J);
-    world.playerArray[1].inputs.rightInput = IsKeyDown(KEY_L);
-    world.playerArray[1].inputs.jumpInput = IsKeyDown(KEY_I);
-    world.playerArray[1].inputs.shootInput = IsKeyDown(KEY_K); // DEBUG down for now
+    world.playerArray[1].inputs.leftInput = IsKeyDown(KEY_A);
+    world.playerArray[1].inputs.rightInput = IsKeyDown(KEY_D);
+    world.playerArray[1].inputs.jumpInput = IsKeyDown(KEY_W);
+    world.playerArray[1].inputs.shootInput = IsKeyDown(KEY_S); // DEBUG down for now
+
+    // DEBUG direct player input (player 0)
+    world.playerArray[0].inputs.leftInput = IsKeyDown(KEY_J);
+    world.playerArray[0].inputs.rightInput = IsKeyDown(KEY_L);
+    world.playerArray[0].inputs.jumpInput = IsKeyDown(KEY_I);
+    world.playerArray[0].inputs.shootInput = IsKeyDown(KEY_K); // DEBUG down for now
 
     // DEBUG control the TriGround to see how they can and cannot be drawn
     static int selectedVert = 0;

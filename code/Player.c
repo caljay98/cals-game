@@ -38,6 +38,10 @@
 #define GROUNDED_GRAVITY_Y              (0.2f) // gravity while grounded to keep the player grounded
 // TODO may want to add some max speed defines
 
+// player physics defines
+// DEBUG 0.95f felt pretty good
+#define PLAYER_POSITION_ADJ_PREPORTION  (0.5f) // when moving the player, preportion of the collision depth to move the player back
+
 // *****TYPEDEFS*****
 
 // *****PRIVATE VARIABLES*****
@@ -467,7 +471,7 @@ void CalcInputsAndWorldForces(Player* pPlayer)
         {
             // TODO modify so that the player can have a reduced jump strait up
             // (no direction or opposite direction of slope) or a full jump in the
-            // direction of the ground normal
+            // direction of the ground normal based on player inputs
 
             Vector2 jumpForce = Vector2Scale(pPlayer->groundedNormal, -PLAYER_JUMP_FORCE);
             pPlayer->forces = Vector2Add(pPlayer->forces, jumpForce);
@@ -511,13 +515,9 @@ void CalcInputsAndWorldForces(Player* pPlayer)
     // DEBUG
     gShowDebugFloat[0] = true;
     gShowDebugFloat[1] = true;
-    gShowDebugFloat[2] = true;
-    gShowDebugFloat[3] = true;
     gShowDebugFloat[4] = true;
     gDebugFloat[0] = pPlayer->forces.x;
     gDebugFloat[1] = pPlayer->forces.y;
-    gDebugFloat[2] = pPlayer->velocity.x;
-    gDebugFloat[3] = pPlayer->velocity.y;
 
 }
 
@@ -540,6 +540,114 @@ void ClampPlayerVelocity(Player* pPlayer)
     {
         pPlayer->velocity.x = 0;
         pPlayer->velocity.y = 0;
+    }
+}
+
+void UpdatePlayerFromColInfo(Player* pPlayer, CollisionInfo* colInfo)
+{
+    // TODO there is some bug here
+
+    // do not allow any velocities in the direction of this surface
+    if (Vector2DotProduct(pPlayer->velocity, colInfo->surfaceNormal) < 0)
+    {
+        // there is some component of the velocity pointing *into* the surface.
+        // Project the velocity onto the surface normal, and subtract that component
+        // so only tangential motion remains.
+
+        Vector2 normal = Vector2Normalize(colInfo->surfaceNormal);
+        float vDotN = Vector2DotProduct(pPlayer->velocity, normal);
+
+        // Subtract the normal component (since vDotN < 0, this removes inward motion)
+        pPlayer->velocity.x -= vDotN * normal.x;
+        pPlayer->velocity.y -= vDotN * normal.y;
+    }
+
+    // update the groundedNormal, the normal of all the grounds the player is standing on
+    // (below player and a shallow enough angle)
+    if (colInfo->surfaceNormal.y <= STANDABLE_GND_Y_THRESH)
+    {
+        if (colInfo->surfaceNormal.y < pPlayer->groundedNormal.y)
+        {
+            // always choose the shallowest slope (largest mag neg y)
+            pPlayer->groundedNormal = colInfo->surfaceNormal;
+        }
+    }
+}
+
+void MovePlayerOutOfGround(Player* pPlayer)
+{
+    // move the player out in the direction of the surface normal scaled to the
+    // collision depth
+    if (pPlayer->numGroundsTouched == 1)
+    {
+        // single touching ground, simplest case
+        CollisionInfo* colInfo = &pPlayer->groundsTouchedArray[0];
+        pPlayer->position = Vector2Add(pPlayer->position,
+            Vector2Scale(colInfo->surfaceNormal,
+                PLAYER_POSITION_ADJ_PREPORTION * -colInfo->colDepth));
+    }
+    else if (pPlayer->numGroundsTouched > 1)
+    {
+        // multiple grounds touching, complex case
+
+        // find the deepest 2 grounds. These are the only two that will be acted apon
+        CollisionInfo tempColInfo;
+        tempColInfo.colDepth = FLT_MAX;
+        CollisionInfo* deepestColInfo = &tempColInfo;
+        CollisionInfo* secondDeepestColInfo = &tempColInfo;
+        for (int c = 0; c < pPlayer->numGroundsTouched; c++)
+        {
+            if (pPlayer->groundsTouchedArray[c].colDepth < deepestColInfo->colDepth)
+            {
+                secondDeepestColInfo = deepestColInfo;
+                deepestColInfo = &pPlayer->groundsTouchedArray[c];
+            }
+            else if (pPlayer->groundsTouchedArray[c].colDepth < secondDeepestColInfo->colDepth)
+            {
+                secondDeepestColInfo = &pPlayer->groundsTouchedArray[c];
+            }
+        }
+
+        // move out from the deepest collision as normal
+        pPlayer->position = Vector2Add(pPlayer->position,
+            Vector2Scale(deepestColInfo->surfaceNormal,
+                PLAYER_POSITION_ADJ_PREPORTION * -deepestColInfo->colDepth));
+
+        // for the second deepest, the player needs to be moved by a different amount
+        // perpendicular to the surface normal of the deepest
+        Vector2 moveDir;
+        float newSecondDeepestDepth;
+        float moveDist;
+        float tempDotProd;
+
+        // there are two vectors tangent to the surface normal, we need the one that
+        // is facing the same direction as the second deepest normal
+        moveDir = calcGroundTangent(deepestColInfo->surfaceNormal);
+        if (Vector2DotProduct(secondDeepestColInfo->surfaceNormal, moveDir) < 0.0f)
+        {
+            moveDir = Vector2Scale(moveDir, -1.0f);
+        }
+
+        // the depth of the second deepest will be different because of the move from
+        // the deepest ground
+        newSecondDeepestDepth = secondDeepestColInfo->colDepth - (deepestColInfo->colDepth *
+            Vector2DotProduct(deepestColInfo->surfaceNormal, secondDeepestColInfo->surfaceNormal));
+
+        // the move distance is going to be increased by a factor of 1 / dot(2n Deepest, moveDir)
+        tempDotProd = Vector2DotProduct(secondDeepestColInfo->surfaceNormal, moveDir);
+        if (tempDotProd <= 0)
+        {
+            // something is wrong, dont move
+            moveDist = 0;
+        }
+        else
+        {
+            moveDist = newSecondDeepestDepth / tempDotProd;
+        }
+
+        // make the move
+        pPlayer->position = Vector2Add(pPlayer->position,
+            Vector2Scale(moveDir, PLAYER_POSITION_ADJ_PREPORTION * -moveDist));
     }
 }
 

@@ -1,16 +1,19 @@
 BUGS AND FIXES:
- - player can move too much into walls when there are gentle slopes going into rect grounds
+ x player can move too much into walls when there are gentle slopes going into rect grounds
+   x fixed with some fun math
+ - UpdatePlayerFromColInfo() is not correctly limiting speed when there are two tri grounds being touched
  x when moving on slopes, player becomes briefly ungrounded
    x fixed by applying a bit of gravity even while grounded to keep forcing the player into the ground
-   - this was not completely fixed
+   x also partially fixed by not moving the player back the entire collision depth each physics cycle (~0.9 worked well)
  - standing on the points of triangles does not work correctly
- - make sure the player the client is conctrolling is rendered in front
  - improve jumping per TODOs in CalcInputsAndWorldForces()
+ - slowly moving off rect corners will not always have the player grounded
 
 TODO FOR MVP:
  - Implement multiple players all moving at the same time (implement client.c and server.c)
    - no netcode yet, just split screen
    - maybe two windows?
+   - make sure the player the client is controlling is rendered in front
  - complete UpdateWorld()
  - Camera
  - Energy type and physical type weapons

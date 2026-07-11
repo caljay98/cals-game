@@ -4,6 +4,9 @@
 #include "World.h"
 #include "raymath.h"
 
+// DEBUG
+#include "DebugLib.h"
+
 // *****DEFINES*****
 
 // *****TYPEDEFS*****
@@ -12,7 +15,6 @@
 
 // *****PRIVATE FUNCTION PROTOTYPES*****
 static void checkGroundCollisions(World* pWorld);
-static void updatePlayerFromColInfo(Player* pPlayer, CollisionInfo colInfo);
 
 // *****PUBLIC FUNCTIONS*****
 // UpdateWorld
@@ -51,15 +53,14 @@ void UpdateWorld(World* pWorld)
             pWorld->playerArray[c].position.y += pWorld->playerArray[c].velocity.y;
         }
     }
-    
-    // check for player to player collisions, including grapple collisions
-    // TODO need to find a good way to handle grapple collisions
-    // TODO use conservation of momentum and collision direction to change velocities
-    // TODO update positions so there is no overlap between players
 
     // check for player to ground collisions, including grapple collisions. Also update
     // player positions and remove velocity in any direction towards a ground
     checkGroundCollisions(pWorld);
+
+    // TODO need to find a good way to handle grapple collisions
+    // TODO use conservation of momentum and collision direction to change velocities
+    // TODO update positions so there is no overlap between players
 
     // TODO any player movements for ground collision reasons need to propogate out to
     // all players that are touching each other
@@ -116,7 +117,7 @@ static void checkGroundCollisions(World* pWorld)
                     {
                         p->groundsTouchedArray[p->numGroundsTouched] = colInfo;
                         p->numGroundsTouched++;
-                        updatePlayerFromColInfo(p, colInfo);
+                        UpdatePlayerFromColInfo(p, &colInfo);
                     }
                 }
             }
@@ -131,51 +132,23 @@ static void checkGroundCollisions(World* pWorld)
                     {
                         p->groundsTouchedArray[p->numGroundsTouched] = colInfo;
                         p->numGroundsTouched++;
-                        updatePlayerFromColInfo(p, colInfo);
+                        UpdatePlayerFromColInfo(p, &colInfo);
                     }
                 }
             }
+
+            // use all of the colision information to move the player out of the colliding surfaces
+            MovePlayerOutOfGround(p);
+
+            // DEBUG
+            gShowDebugFloat[2] = true;
+            gShowDebugFloat[3] = true;
+            gDebugFloat[2] = p->velocity.x;
+            gDebugFloat[3] = p->velocity.y;
+            gDebugEdges[0][0] = p->position;
+            gDebugEdges[0][1] = Vector2Add(p->position, Vector2Scale(p->velocity, 10.0f));
+            gShowDebugEdges[0] = true;
         }
     }
 }
 
-static void updatePlayerFromColInfo(Player* pPlayer, CollisionInfo colInfo)
-{
-    // do not allow any velocities in the direction of this surface
-    if (Vector2DotProduct(pPlayer->velocity, colInfo.surfaceNormal) < 0)
-    {
-        // there is some component of the velocity pointing *into* the surface.
-        // Project the velocity onto the surface normal, and subtract that component
-        // so only tangential motion remains.
-
-        Vector2 normal = Vector2Normalize(colInfo.surfaceNormal);
-        float vDotN = Vector2DotProduct(pPlayer->velocity, normal);
-
-        // Subtract the normal component (since vDotN < 0, this removes inward motion)
-        pPlayer->velocity.x -= vDotN * normal.x;
-        pPlayer->velocity.y -= vDotN * normal.y;
-    }
-
-    // move the player out in the direction of the surface normal scaled to the
-    // collision depth
-    pPlayer->position = Vector2Add(pPlayer->position,
-        Vector2Scale(colInfo.surfaceNormal, -colInfo.colDepth));
-
-    // update the groundedNormal, the normal of all the grounds the player is standing on
-    // (below player and a shallow enough angle)
-    if (colInfo.surfaceNormal.y <= STANDABLE_GND_Y_THRESH)
-    {
-        if (colInfo.surfaceNormal.x * pPlayer->groundedNormal.x < 0.0f)
-        {
-            // there is two shallow normals on either side of the player. The
-            // groundedNormal should be vertical
-            pPlayer->groundedNormal.x = 0.0f;
-            pPlayer->groundedNormal.y = -1.0f;
-        }
-        else if (colInfo.surfaceNormal.y < pPlayer->groundedNormal.y)
-        {
-            // always choose the shallowest slope (largest mag neg y)
-            pPlayer->groundedNormal = colInfo.surfaceNormal;
-        }
-    }
-} 
