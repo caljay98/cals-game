@@ -51,6 +51,7 @@ CollisionInfo TouchingPlayer(Player* pPlayer1, Player* pPlayer2);
 void CalcInputsAndWorldForces(Player* pPlayer);
 void ClampPlayerVelocity(Player* pPlayer);
 void UpdatePlayerFromColInfo(Player* pPlayer, CollisionInfo* colInfo);
+void UpdatePlayerCornerTrap(Player* p);
 void MovePlayerOutOfGround(Player* pPlayer);
 void DrawPlayer(Player* player);
 

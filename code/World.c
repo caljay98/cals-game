@@ -4,10 +4,8 @@
 #include "World.h"
 #include "raymath.h"
 
-// DEBUG
-#include "DebugLib.h"
-
 // *****DEFINES*****
+#define GROUND_CHECK_ITERS 4
 
 // *****TYPEDEFS*****
 
@@ -56,7 +54,10 @@ void UpdateWorld(World* pWorld)
 
     // check for player to ground collisions, including grapple collisions. Also update
     // player positions and remove velocity in any direction towards a ground
-    checkGroundCollisions(pWorld);
+    for (int c = 0; c < GROUND_CHECK_ITERS; c++)
+    {
+        checkGroundCollisions(pWorld);
+    }
 
     // TODO need to find a good way to handle grapple collisions
     // TODO use conservation of momentum and collision direction to change velocities
@@ -137,17 +138,12 @@ static void checkGroundCollisions(World* pWorld)
                 }
             }
 
+            // account for players that are touching multiple grounds. These
+            // may need their velocity capped differently
+            UpdatePlayerCornerTrap(p);
+
             // use all of the colision information to move the player out of the colliding surfaces
             MovePlayerOutOfGround(p);
-
-            // DEBUG
-            gShowDebugFloat[2] = true;
-            gShowDebugFloat[3] = true;
-            gDebugFloat[2] = p->velocity.x;
-            gDebugFloat[3] = p->velocity.y;
-            gDebugEdges[0][0] = p->position;
-            gDebugEdges[0][1] = Vector2Add(p->position, Vector2Scale(p->velocity, 10.0f));
-            gShowDebugEdges[0] = true;
         }
     }
 }

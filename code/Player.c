@@ -6,9 +6,6 @@
 #include <float.h>
 #include <stdlib.h>
 
-// DEBUG
-#include "DebugLib.h"
-
 // *****DEFINES*****
 // shape defines
 #define NUM_RECT_VERTECIES              (4)
@@ -19,6 +16,7 @@
 
 // vector drawing defines
 #define COLLISION_INFO_COLOR            (ORANGE)
+#define GROUNDED_NORMAL_COLOR           (GREEN)
 #define COLLISION_INFO_LEN              (15.0f)
 #define COLLISION_INFO_THICKNESS        (4.0f)
 #define COLLISION_INFO_RADIUS           (5.0f)
@@ -39,8 +37,7 @@
 // TODO may want to add some max speed defines
 
 // player physics defines
-// DEBUG 0.95f felt pretty good
-#define PLAYER_POSITION_ADJ_PREPORTION  (0.5f) // when moving the player, preportion of the collision depth to move the player back
+#define PLAYER_POSITION_ADJ_PREPORTION  (0.9f) // when moving the player, preportion of the collision depth to move the player back
 
 // *****TYPEDEFS*****
 
@@ -444,9 +441,6 @@ void CalcInputsAndWorldForces(Player* pPlayer)
 
     if ((pPlayer->groundedNormal.x != 0.0f || pPlayer->groundedNormal.y != 0.0f))
     {
-        // DEBUG
-        gDebugFloat[4] = 1.0;
-
         // --- GROUND MOVEMENT ---
         Vector2 tangent = calcGroundTangent(pPlayer->groundedNormal);
         pPlayer->jumpFramesRemaining = PLAYER_MAX_HOLD_FRAMES;
@@ -480,9 +474,6 @@ void CalcInputsAndWorldForces(Player* pPlayer)
     }
     else
     {
-        // DEBUG
-        gDebugFloat[4] = 0.0;
-
         // --- AIR MOVEMENT ---
         if (!pInputs->jumpInput || pPlayer->jumpFramesRemaining == PLAYER_MAX_HOLD_FRAMES)
         {
@@ -511,14 +502,6 @@ void CalcInputsAndWorldForces(Player* pPlayer)
             pPlayer->jumpFramesRemaining--;
         }
     }
-
-    // DEBUG
-    gShowDebugFloat[0] = true;
-    gShowDebugFloat[1] = true;
-    gShowDebugFloat[4] = true;
-    gDebugFloat[0] = pPlayer->forces.x;
-    gDebugFloat[1] = pPlayer->forces.y;
-
 }
 
 void ClampPlayerVelocity(Player* pPlayer)
@@ -545,8 +528,6 @@ void ClampPlayerVelocity(Player* pPlayer)
 
 void UpdatePlayerFromColInfo(Player* pPlayer, CollisionInfo* colInfo)
 {
-    // TODO there is some bug here
-
     // do not allow any velocities in the direction of this surface
     if (Vector2DotProduct(pPlayer->velocity, colInfo->surfaceNormal) < 0)
     {
@@ -570,6 +551,54 @@ void UpdatePlayerFromColInfo(Player* pPlayer, CollisionInfo* colInfo)
         {
             // always choose the shallowest slope (largest mag neg y)
             pPlayer->groundedNormal = colInfo->surfaceNormal;
+        }
+    }
+}
+
+void UpdatePlayerCornerTrap(Player* p)
+{
+    // A corner trap requires at least 2 surfaces. 
+    // If there is only 0 or 1, there is no trap to resolve.
+    if (p->numGroundsTouched < 2)
+    {
+        return;
+    }
+
+    Vector2 currentVel = p->velocity;
+
+    // Iterate through every surface the player is touching
+    for (int i = 0; i < p->numGroundsTouched; i++)
+    {
+        Vector2 normalI = Vector2Normalize(p->groundsTouchedArray[i].surfaceNormal);
+        float dotI = Vector2DotProduct(currentVel, normalI);
+
+        // If the player is moving into this surface
+        if (dotI < 0.0f)
+        {
+            // Project the velocity onto the surface so they slide along it
+            currentVel.x -= dotI * normalI.x;
+            currentVel.y -= dotI * normalI.y;
+
+            // Now, check this newly redirected velocity against all OTHER surfaces
+            for (int j = 0; j < p->numGroundsTouched; j++)
+            {
+                if (i == j) continue;
+
+                Vector2 normalJ = Vector2Normalize(p->groundsTouchedArray[j].surfaceNormal);
+                float dotJ = Vector2DotProduct(currentVel, normalJ);
+
+                // If the sliding velocity now points into another surface, we are trapped.
+                // We use a tiny negative epsilon (-0.001f) instead of exactly 0.0f to 
+                // prevent floating-point inaccuracies from falsely triggering a dead stop 
+                // when sliding across perfectly flat seams.
+                if (dotJ < -PLAYER_MIN_VELOCITY)
+                {
+                    // The player is wedged. No movement is possible in this direction.
+                    p->velocity.x = 0.0f;
+                    p->velocity.y = 0.0f;
+                    return;
+                }
+            }
         }
     }
 }
@@ -693,6 +722,17 @@ void DrawPlayer(Player* pPlayer)
             COLLISION_INFO_THICKNESS, COLLISION_INFO_COLOR);
 
         DrawCircleV(info->colPosition, COLLISION_INFO_RADIUS, COLLISION_INFO_COLOR);
+    }
+
+    // draw the grounded normal if it exists
+    if (pPlayer->groundedNormal.x != 0 && pPlayer->groundedNormal.y != 0)
+    {
+        Vector2 normal = pPlayer->groundedNormal;
+        DrawLineEx(pPlayer->position,
+            Vector2Add(pPlayer->position, Vector2Scale(normal, COLLISION_INFO_LEN)),
+            COLLISION_INFO_THICKNESS, GROUNDED_NORMAL_COLOR);
+
+        DrawCircleV(pPlayer->position, COLLISION_INFO_RADIUS, GROUNDED_NORMAL_COLOR);
     }
 }
 

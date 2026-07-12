@@ -10,7 +10,7 @@
 #include "DebugLib.h"
 
 // *****DEFINES*****
-#define TARGET_FPS 10 // DEBUG
+#define TARGET_FPS 60
 #define FRAME_WIDTH 1920
 #define FRAME_HEIGHT 1080
 
@@ -109,8 +109,8 @@ static void init(Camera2D* pCamera)
     world.playerArray[0].color = RED;
     world.playerActive[0] = true;
 
-    world.playerArray[1].position.x = 550;
-    world.playerArray[1].position.y = 200;
+    world.playerArray[1].position.x = 700;
+    world.playerArray[1].position.y = 400;
     world.playerArray[1].color = PURPLE;
     world.playerActive[1] = true;
 }

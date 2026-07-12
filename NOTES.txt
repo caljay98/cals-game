@@ -1,7 +1,9 @@
 BUGS AND FIXES:
  x player can move too much into walls when there are gentle slopes going into rect grounds
    x fixed with some fun math
- - UpdatePlayerFromColInfo() is not correctly limiting speed when there are two tri grounds being touched
+ x UpdatePlayerFromColInfo() is not correctly limiting speed when there are two tri grounds being touched
+   x fixed this by adding another check for the corner trap case
+   x there were a few more bugs that came out of this, fixed by iterating ground collision check a few times per frame (GROUND_CHECK_ITERS)
  x when moving on slopes, player becomes briefly ungrounded
    x fixed by applying a bit of gravity even while grounded to keep forcing the player into the ground
    x also partially fixed by not moving the player back the entire collision depth each physics cycle (~0.9 worked well)
