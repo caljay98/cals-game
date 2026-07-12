@@ -463,11 +463,23 @@ void CalcInputsAndWorldForces(Player* pPlayer)
         // Jump
         if (pInputs->jumpInput && pPlayer->jumpFramesRemaining > 0)
         {
-            // TODO modify so that the player can have a reduced jump strait up
-            // (no direction or opposite direction of slope) or a full jump in the
-            // direction of the ground normal based on player inputs
+            Vector2 jumpDir = pPlayer->groundedNormal;
+            float currentJumpForce = PLAYER_JUMP_FORCE;
 
-            Vector2 jumpForce = Vector2Scale(pPlayer->groundedNormal, -PLAYER_JUMP_FORCE);
+            // Check if jumping opposite to the slope's horizontal direction
+            if (moveInput != 0.0f && (moveInput * pPlayer->groundedNormal.x) < 0.0f)
+            {
+                // Opposite direction: completely vertical jump at a reduced height.
+                jumpDir = (Vector2){ 0.0f, -1.0f }; // directly upwards
+                
+                // Jump force for oppsite direction will be the y component of the normal vector
+                currentJumpForce *= -pPlayer->groundedNormal.y;
+            }
+
+            // Save the jump direction so extra air frames propel the player along this vector
+            pPlayer->jumpNormal = jumpDir;
+
+            Vector2 jumpForce = Vector2Scale(jumpDir, -currentJumpForce);
             pPlayer->forces = Vector2Add(pPlayer->forces, jumpForce);
             pPlayer->jumpFramesRemaining--;
         }
@@ -496,9 +508,11 @@ void CalcInputsAndWorldForces(Player* pPlayer)
         // Jump-hold force (upwards)
         if (pInputs->jumpInput && pPlayer->jumpFramesRemaining > 0)
         {
-            // TODO need to save the jump normal so the extra jump frames still are pointed
-            // in the same direction as the original jump
-            pPlayer->forces.y += PLAYER_JUMP_HOLD_FORCE;
+            // Apply the jump hold force along the saved jumpNormal.
+            // Using -PLAYER_JUMP_HOLD_FORCE keeps the sign convention consistent with 
+            // the initial jump logic (Vector2Scale(normal, -PLAYER_JUMP_FORCE)).
+            Vector2 holdForce = Vector2Scale(pPlayer->jumpNormal, -PLAYER_JUMP_HOLD_FORCE);
+            pPlayer->forces = Vector2Add(pPlayer->forces, holdForce);
             pPlayer->jumpFramesRemaining--;
         }
     }

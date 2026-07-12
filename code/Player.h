@@ -37,6 +37,7 @@ typedef struct Player
     CollisionInfo groundsTouchedArray[MAX_GROUND_COLLISIONS];
     int numGroundsTouched;
     Vector2 groundedNormal; // normal for "feet touching ground" direction. (0, 0) is ungrounded
+    Vector2 jumpNormal;
 
     // TODO other players that are colliding and the directions for ground propogation
 
