@@ -41,6 +41,8 @@ typedef struct Player
 
     // TODO other players that are colliding and the directions for ground propogation
 
+    // TODO team, health, other game specific stuff
+
     Color color;
     Inputs inputs;
 } Player;

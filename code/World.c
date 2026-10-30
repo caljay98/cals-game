@@ -34,6 +34,12 @@ void UpdateWorld(World* pWorld)
     // calculate the force and damage needed on players from explosions
     // TODO
 
+    // handle collisions between players. Momentum will be conserved during
+    // collisions and forces between the two will be averaged. If one of the
+    // players is touching a wall, then the colision will be treated as touching
+    // a wall, not a player
+    // TODO do the forces and velocities math here
+
     // update player velocities and positions using the forces
     for (int c = 0; c < MAX_PLAYERS; c++)
     {
@@ -59,10 +65,11 @@ void UpdateWorld(World* pWorld)
         checkGroundCollisions(pWorld);
     }
 
+    // TODO propogate out players touching walls
+
     // TODO need to find a good way to handle grapple collisions
     // TODO use conservation of momentum and collision direction to change velocities
     // TODO update positions so there is no overlap between players
-
     // TODO any player movements for ground collision reasons need to propogate out to
     // all players that are touching each other
 }

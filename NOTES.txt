@@ -7,9 +7,10 @@ BUGS AND FIXES:
  x when moving on slopes, player becomes briefly ungrounded
    x fixed by applying a bit of gravity even while grounded to keep forcing the player into the ground
    x also partially fixed by not moving the player back the entire collision depth each physics cycle (~0.9 worked well)
- - standing on the points of triangles does not work correctly
- - improve jumping per TODOs in CalcInputsAndWorldForces()
+ x improve jumping per TODOs in CalcInputsAndWorldForces()
  - slowly moving off rect corners will not always have the player grounded
+ - standing on the points of triangles does not work correctly
+ - need some sort of jumping cooldown
 
 TODO FOR MVP:
  - Implement multiple players all moving at the same time (implement client.c and server.c)
@@ -17,6 +18,7 @@ TODO FOR MVP:
    - maybe two windows?
    - make sure the player the client is controlling is rendered in front
  - complete UpdateWorld()
+   - player to player collision
  - Camera
  - Energy type and physical type weapons
  - player health
