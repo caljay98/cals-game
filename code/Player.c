@@ -37,7 +37,9 @@
 // TODO may want to add some max speed defines
 
 // player physics defines
+#define PLAYER_DEFAULT_MASS             (1.0f)
 #define PLAYER_POSITION_ADJ_PREPORTION  (0.9f) // when moving the player, preportion of the collision depth to move the player back
+#define PLAYER_COLLISION_ELASTICITY     (0.8f) // [0-1], amount of energy conserved
 
 // *****TYPEDEFS*****
 
@@ -53,7 +55,8 @@ static Vector2 airFrictionForce(Player* p);
 // *****PUBLIC FUNCTIONS*****
 void InitPlayer(Player* pPlayer)
 {
-    // TODO some basic defaults
+    pPlayer->mass = PLAYER_DEFAULT_MASS;
+    // TODO more defaults
 }
 
 CollisionInfo TouchingRectGround(Player* pPlayer, RectGround* pRectGround)
@@ -425,8 +428,138 @@ CollisionInfo TouchingTriGround(Player* pPlayer, TriGround* pTriGround)
 CollisionInfo TouchingPlayer(Player* pPlayer1, Player* pPlayer2)
 {
     CollisionInfo retVal = { 0 };
+    float player1Left = pPlayer1->position.x - (PLAYER_WIDTH / 2.0f);
+    float player1Right = pPlayer1->position.x + (PLAYER_WIDTH / 2.0f);
+    float player1Top = pPlayer1->position.y - (PLAYER_HEIGHT / 2.0f);
+    float player1Bot = pPlayer1->position.y + (PLAYER_HEIGHT / 2.0f);
+    float player2Left = pPlayer2->position.x - (PLAYER_WIDTH / 2.0f);
+    float player2Right = pPlayer2->position.x + (PLAYER_WIDTH / 2.0f);
+    float player2Top = pPlayer2->position.y - (PLAYER_HEIGHT / 2.0f);
+    float player2Bot = pPlayer2->position.y + (PLAYER_HEIGHT / 2.0f);
 
-    // TODO not implemented
+    // check if the bounding box of player1 is within the bounding box of player2
+    if (player1Right >= player2Left && player1Left <= player2Right &&
+        player1Top <= player2Bot && player1Bot >= player2Top)
+    {
+        // find the offsets from each edge of player1
+        float leftOffset = player1Left - player2Right;
+        float rightOffset = player2Left - player1Right;
+        float topOffset = player1Top - player2Bot;
+        float botOffset = player2Top - player1Bot;
+
+        int offsetsLessThanRadius = 0;
+        if (leftOffset > -2.0f * PLAYER_ROUNDED_RADIUS) offsetsLessThanRadius++;
+        if (rightOffset > -2.0f * PLAYER_ROUNDED_RADIUS) offsetsLessThanRadius++;
+        if (topOffset > -2.0f * PLAYER_ROUNDED_RADIUS) offsetsLessThanRadius++;
+        if (botOffset > -2.0f * PLAYER_ROUNDED_RADIUS) offsetsLessThanRadius++;
+
+        // check if 3 of 4 offsets are more than the corner radii. If so raw rectangular
+        // collision can be used. Collision directions will be the 4 cardinal directions
+        // and the position will be in line with the player center of mass
+        if (offsetsLessThanRadius <= 1)
+        {
+            // this if order prioritizes touching the order: bottom, left, right, top
+            if (botOffset >= leftOffset && botOffset >= rightOffset && botOffset >= topOffset)
+            {
+                // player2 is on the bottom
+                retVal.surfaceNormal.x = 0.0f;
+                retVal.surfaceNormal.y = -1.0f;
+                retVal.colPosition.x = pPlayer1->position.x;
+                retVal.colPosition.y = player2Top;
+                retVal.colDepth = botOffset;
+            }
+            else if (leftOffset >= rightOffset && leftOffset >= topOffset && leftOffset >= botOffset)
+            {
+                // player2 is on the left
+                retVal.surfaceNormal.x = 1.0f;
+                retVal.surfaceNormal.y = 0.0f;
+                retVal.colPosition.x = player2Right;
+                retVal.colPosition.y = pPlayer1->position.y;
+                retVal.colDepth = leftOffset;
+            }
+            else if (rightOffset >= leftOffset && rightOffset >= topOffset && rightOffset >= botOffset)
+            {
+                // player2 is on the right
+                retVal.surfaceNormal.x = -1.0f;
+                retVal.surfaceNormal.y = 0.0f;
+                retVal.colPosition.x = player2Left;
+                retVal.colPosition.y = pPlayer1->position.y;
+                retVal.colDepth = rightOffset;
+            }
+            else
+            {
+                // player2 is on the top
+                retVal.surfaceNormal.x = 0.0f;
+                retVal.surfaceNormal.y = 1.0f;
+                retVal.colPosition.x = pPlayer1->position.x;
+                retVal.colPosition.y = player2Bot;
+                retVal.colDepth = topOffset;
+            }
+        }
+        else
+        {
+            // players are touching on the corners. Figure out which corner and see if the center
+            // of the corner circle is close enough to touch
+            Vector2 player1CornerCenter;
+            Vector2 player2CornerCenter;
+
+            if (pPlayer1->position.x <= pPlayer2->position.x &&
+                pPlayer1->position.y <= pPlayer2->position.y)
+            {
+                // player2 is on the bottom right of player1
+                player1CornerCenter.x = player1Right - PLAYER_ROUNDED_RADIUS;
+                player1CornerCenter.y = player1Bot - PLAYER_ROUNDED_RADIUS;
+                player2CornerCenter.x = player2Left + PLAYER_ROUNDED_RADIUS;
+                player2CornerCenter.y = player2Top + PLAYER_ROUNDED_RADIUS;
+            }
+            else if (pPlayer1->position.x >= pPlayer2->position.x &&
+                pPlayer1->position.y <= pPlayer2->position.y)
+            {
+                // player2 is on the bottom left of player1
+                player1CornerCenter.x = player1Left + PLAYER_ROUNDED_RADIUS;
+                player1CornerCenter.y = player1Bot - PLAYER_ROUNDED_RADIUS;
+                player2CornerCenter.x = player2Right - PLAYER_ROUNDED_RADIUS;
+                player2CornerCenter.y = player2Top + PLAYER_ROUNDED_RADIUS;
+            }
+            else if (pPlayer1->position.x >= pPlayer2->position.x &&
+                pPlayer1->position.y >= pPlayer2->position.y)
+            {
+                // player2 is on the top left of player1
+                player1CornerCenter.x = player1Left + PLAYER_ROUNDED_RADIUS;
+                player1CornerCenter.y = player1Top + PLAYER_ROUNDED_RADIUS;
+                player2CornerCenter.x = player2Right - PLAYER_ROUNDED_RADIUS;
+                player2CornerCenter.y = player2Bot - PLAYER_ROUNDED_RADIUS;
+            }
+            else
+            {
+                // player2 is on the top right of player1
+                player1CornerCenter.x = player1Right - PLAYER_ROUNDED_RADIUS;
+                player1CornerCenter.y = player1Top + PLAYER_ROUNDED_RADIUS;
+                player2CornerCenter.x = player2Left + PLAYER_ROUNDED_RADIUS;
+                player2CornerCenter.y = player2Bot - PLAYER_ROUNDED_RADIUS;
+            }
+
+            // See if the two corner circles are close enough (distance <= 2*radius)
+            if (Vector2DistanceSqr(player1CornerCenter, player2CornerCenter) <=
+                (4 * PLAYER_ROUNDED_RADIUS * PLAYER_ROUNDED_RADIUS))
+            {
+                // surface normal points direclty from the circle center of player2 to the
+                // circle center of player 1
+                retVal.surfaceNormal = Vector2Normalize(Vector2Subtract(player1CornerCenter,
+                    player2CornerCenter));
+
+                // position is on the surface of player2
+                retVal.colPosition = Vector2Add(player2CornerCenter,
+                    Vector2Scale(retVal.surfaceNormal, PLAYER_ROUNDED_RADIUS));
+
+                // depth is the 2x the radius distance minus the distance between the two
+                // circle centers (negative value)
+                retVal.colDepth = Vector2Distance(player1CornerCenter, player2CornerCenter) -
+                    (2 * PLAYER_ROUNDED_RADIUS);
+            }
+            // else no collision
+        }
+    }
 
     return retVal;
 }
@@ -471,7 +604,7 @@ void CalcInputsAndWorldForces(Player* pPlayer)
             {
                 // Opposite direction: completely vertical jump at a reduced height.
                 jumpDir = (Vector2){ 0.0f, -1.0f }; // directly upwards
-                
+
                 // Jump force for oppsite direction will be the y component of the normal vector
                 currentJumpForce *= -pPlayer->groundedNormal.y;
             }
@@ -498,7 +631,7 @@ void CalcInputsAndWorldForces(Player* pPlayer)
             pPlayer->forces = Vector2Add(pPlayer->forces, moveForce);
         }
 
-        // Gravity (acts downward)
+        // Apply gravity
         pPlayer->forces.y += GRAVITY_Y;
 
         // Air friction
@@ -691,6 +824,46 @@ void MovePlayerOutOfGround(Player* pPlayer)
         // make the move
         pPlayer->position = Vector2Add(pPlayer->position,
             Vector2Scale(moveDir, PLAYER_POSITION_ADJ_PREPORTION * -moveDist));
+    }
+}
+
+void HandlePlayersColliding(Player* p1, Player* p2, CollisionInfo* colInfo)
+{
+    // TODO race condition when one player pushes another player into a wall on
+    // an upward slope
+
+    // update velocities elastically
+    float energy;
+    Vector2 relVelocity = Vector2Subtract(p1->velocity, p2->velocity);
+    energy = -(1.0f + PLAYER_COLLISION_ELASTICITY) * Vector2DotProduct(relVelocity, colInfo->surfaceNormal);
+    energy = energy / ((1.0f / p1->mass) + (1.0f / p2->mass));
+    p1->velocity = Vector2Add(p1->velocity, Vector2Scale(colInfo->surfaceNormal, (energy / p1->mass)));
+    p2->velocity = Vector2Add(p2->velocity, Vector2Scale(colInfo->surfaceNormal, (-energy / p2->mass)));
+
+    if (p1->numGroundsTouched < p2->numGroundsTouched)
+    {
+        // player2 is touching more grounds than player1. Only move player1
+        p1->position = Vector2Add(p1->position,
+            Vector2Scale(colInfo->surfaceNormal,
+                PLAYER_POSITION_ADJ_PREPORTION * -colInfo->colDepth));
+    }
+    else if (p2->numGroundsTouched < p1->numGroundsTouched)
+    {
+        // player1 is touching more grounds than player2. Only move player1
+        p2->position = Vector2Add(p2->position,
+            Vector2Scale(colInfo->surfaceNormal,
+                PLAYER_POSITION_ADJ_PREPORTION * colInfo->colDepth));
+    }
+    else
+    {
+        // both players are touching the same number of grounds. Dont give priority
+        // to player movement
+        p1->position = Vector2Add(p1->position,
+            Vector2Scale(colInfo->surfaceNormal,
+                0.5 * PLAYER_POSITION_ADJ_PREPORTION * -colInfo->colDepth));
+        p2->position = Vector2Add(p2->position,
+            Vector2Scale(colInfo->surfaceNormal,
+                0.5 * PLAYER_POSITION_ADJ_PREPORTION * colInfo->colDepth));
     }
 }
 

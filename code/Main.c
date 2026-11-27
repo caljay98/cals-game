@@ -108,11 +108,13 @@ static void init(Camera2D* pCamera)
     world.playerArray[0].position.y = 100;
     world.playerArray[0].color = RED;
     world.playerActive[0] = true;
+    InitPlayer(&world.playerArray[0]);
 
     world.playerArray[1].position.x = 700;
     world.playerArray[1].position.y = 400;
     world.playerArray[1].color = PURPLE;
     world.playerActive[1] = true;
+    InitPlayer(&world.playerArray[1]);
 }
 
 static void update(void)

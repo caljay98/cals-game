@@ -13,9 +13,9 @@
 
 // *****PRIVATE FUNCTION PROTOTYPES*****
 static void checkGroundCollisions(World* pWorld);
+static void checkPlayerCollision(World* pWorld);
 
 // *****PUBLIC FUNCTIONS*****
-// UpdateWorld
 void UpdateWorld(World* pWorld)
 {
     // apply the inputs to the forces on each player
@@ -33,12 +33,6 @@ void UpdateWorld(World* pWorld)
 
     // calculate the force and damage needed on players from explosions
     // TODO
-
-    // handle collisions between players. Momentum will be conserved during
-    // collisions and forces between the two will be averaged. If one of the
-    // players is touching a wall, then the colision will be treated as touching
-    // a wall, not a player
-    // TODO do the forces and velocities math here
 
     // update player velocities and positions using the forces
     for (int c = 0; c < MAX_PLAYERS; c++)
@@ -65,7 +59,11 @@ void UpdateWorld(World* pWorld)
         checkGroundCollisions(pWorld);
     }
 
-    // TODO propogate out players touching walls
+    // handle collisions between players. Momentum will be conserved during
+    // collisions and forces between the two will be averaged. If one of the
+    // players is touching a wall, then the colision will be treated as touching
+    // a wall, not a player
+    checkPlayerCollision(pWorld);
 
     // TODO need to find a good way to handle grapple collisions
     // TODO use conservation of momentum and collision direction to change velocities
@@ -74,7 +72,6 @@ void UpdateWorld(World* pWorld)
     // all players that are touching each other
 }
 
-// DrawWorld
 void DrawWorld(World* pWorld)
 {
     int c = 0;
@@ -100,8 +97,7 @@ void DrawWorld(World* pWorld)
 }
 
 // *****PRIVATE FUNCTIONS*****
-// checkGroundCollisions
-//  fills out the groundsTouchedArray for each player
+
 static void checkGroundCollisions(World* pWorld)
 {
     for (int c = 0; c < MAX_PLAYERS; c++)
@@ -151,6 +147,33 @@ static void checkGroundCollisions(World* pWorld)
 
             // use all of the colision information to move the player out of the colliding surfaces
             MovePlayerOutOfGround(p);
+        }
+    }
+}
+
+static void checkPlayerCollision(World* pWorld)
+{
+    for (int c = 0; c < MAX_PLAYERS; c++)
+    {
+        if (pWorld->playerActive[c] == true)
+        {
+            Player* p1 = &pWorld->playerArray[c];
+
+            for (int k = (c + 1); k < MAX_PLAYERS; k++)
+            {
+                if (pWorld->playerActive[k] == true)
+                {
+                    Player* p2 = &pWorld->playerArray[k];
+                    CollisionInfo colInfo;
+
+                    // check if the two players are colliding
+                    colInfo = TouchingPlayer(p1, p2);
+                    if (colInfo.surfaceNormal.x != 0 || colInfo.surfaceNormal.y != 0)
+                    {
+                        HandlePlayersColliding(p1, p2, &colInfo);
+                    }
+                }
+            }
         }
     }
 }
